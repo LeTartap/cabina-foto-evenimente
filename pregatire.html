@@ -35,16 +35,13 @@
   .ales .nota { display: block; }
   footer { position: fixed; inset: auto 0 0; background: #fff; border-top: 1px solid #d9d4cb; padding: 14px 24px; display: flex; justify-content: center; align-items: center; gap: 20px; }
   footer button { padding: 13px 34px; font: 600 18px "Segoe UI", sans-serif; color: #fff; background: #3f6a4b; border: 0; border-radius: 10px; cursor: pointer; }
+  #deschide { padding: 11px 26px; font-weight: 600; font-size: 18px; color: #3f6a4b; border: 2px solid #3f6a4b; border-radius: 10px; text-decoration: none; }
+  #mesaj { font-weight: 600; }
+  #mesaj.bun { color: #3f6a4b; }
   footer button:disabled { background: #9aa89d; cursor: wait; }
   #mesaj.rau { color: #a3262b; }
   dialog { border: 0; border-radius: 12px; padding: 0; max-width: 94vw; }
   dialog::backdrop { background: #000a; }
-  #gata { padding: 34px 40px; width: 560px; text-align: center; }
-  #gata h2 { margin: 0 0 12px; font-size: 28px; color: #3f6a4b; }
-  #gata p { color: #2f2d2a; overflow-wrap: anywhere; }
-  #gata div { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 22px; }
-  #gata a, #gata button { padding: 12px 24px; font: 600 17px "Segoe UI", sans-serif; border: 2px solid #3f6a4b; border-radius: 10px; background: #fff; color: #3f6a4b; text-decoration: none; cursor: pointer; }
-  #gata a { background: #3f6a4b; color: #fff; }
   dialog img { display: block; max-width: 94vw; max-height: 90vh; }
 </style>
 <main>
@@ -59,10 +56,8 @@
   <p>Bifează modelele dorite. Primul bifat rămâne pe poză dacă invitatul nu alege nimic. Apasă pe o imagine ca să o vezi mare.</p>
   <div class="carduri" id="carduri"></div>
 </main>
-<footer><span id="mesaj" role="status"></span><button id="salveaza">Salvează</button></footer>
+<footer><span id="mesaj" role="status"></span><button id="salveaza">Salvează</button><a id="deschide" href="/">Deschide cabina</a></footer>
 <dialog id="mare"><img alt=""></dialog>
-<dialog id="gata" aria-labelledby="gata-titlu"><h2 id="gata-titlu">✓ Evenimentul e salvat</h2><p id="gata-text"></p><p id="gata-modele"></p>
-  <div><a href="/">Deschide cabina</a><button id="ramai">Mai schimb ceva</button></div></dialog>
 <script>
 const $ = (s, r = document) => r.querySelector(s);
 const TIPURI = {
@@ -70,9 +65,10 @@ const TIPURI = {
   botez: ['Botez', 'Numele copilului', 'Al doilea rând', 'Maria', 'Botezul meu · 24.10.2026'],
   alt: ['Alt eveniment', 'Textul mare', 'Al doilea rând (poate fi gol)', 'La mulți ani!', '23.12.2026'],
 };
-let modele = [], tip = 'nunta', ceas;
+let modele = [], tip = 'nunta', ceas, nesalvat = false;
 
-const mesaj = (t, rau) => { $('#mesaj').textContent = t; $('#mesaj').className = rau ? 'rau' : ''; };
+const mesaj = (t, rau) => { $('#mesaj').textContent = t; $('#mesaj').className = rau ? 'rau' : t[0] === '✓' ? 'bun' : ''; };
+const schimbat = () => { nesalvat = true; mesaj('Modificări nesalvate'); };
 const trimite = (u, date) => fetch(u, { method: 'POST', signal: AbortSignal.timeout(60000), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(date) });
 
 function puneTip(t, alegeModele) {
@@ -132,33 +128,32 @@ function card(m, altfel) {
   Object.assign(m, { card: c, bifa, alt1, alt2, img: [...c.querySelectorAll('img')] });
   bifa.checked = m.ales;
   if (altfel) { [alt1.value, alt2.value] = altfel; $('details', c).open = true; }
-  bifa.onchange = () => { mesaj('Modificări nesalvate'); programeaza(0); };
-  alt1.oninput = alt2.oninput = () => { mesaj('Modificări nesalvate'); programeaza(); };
+  bifa.onchange = () => { schimbat(); programeaza(0); };
+  alt1.oninput = alt2.oninput = () => { schimbat(); programeaza(); };
   m.img.forEach((i) => i.onclick = () => { if (i.src) { $('#mare img').src = i.src; $('#mare').showModal(); } });
   return c;
 }
 
-$('#ramai').onclick = () => $('#gata').close();
+$('#deschide').onclick = (e) => { if (nesalvat && !confirm('Ai modificări nesalvate. Deschizi cabina fără ele?')) e.preventDefault(); };
 $('#mare').onclick = () => $('#mare').close();
-for (const id of ['text1', 'text2']) $('#' + id).oninput = () => { mesaj('Modificări nesalvate'); programeaza(); };
-$('#indemn').oninput = () => mesaj('Modificări nesalvate');
+for (const id of ['text1', 'text2']) $('#' + id).oninput = () => { schimbat(); programeaza(); };
+$('#indemn').oninput = () => schimbat();
 
 $('#salveaza').onclick = async () => {
   const alese = modele.filter((m) => m.bifa.checked);
   if (!alese.length) return mesaj('Bifează cel puțin un model.', true);
   $('#salveaza').disabled = true;
   mesaj('Se salvează…');
+  nesalvat = false;  // ce se scrie de acum incolo conteaza ca modificare noua
   try {
     const r = await trimite('/cabina/pregatire/salveaza', {
       tip, text1: $('#text1').value.trim(), text2: $('#text2').value.trim(), indemn: $('#indemn').value.trim(),
       modele: alese.map((m) => ({ stil: m.stil, eticheta: m.eticheta, altfel: texte(m) })),
     });
     if (!r.ok) throw new Error(r.status);
-    mesaj('✓ Salvat');
-    $('#gata-text').textContent = [$('#text1').value.trim(), $('#text2').value.trim()].filter(Boolean).join(' · ');
-    $('#gata-modele').textContent = 'Modele pentru invitați: ' + alese.map((m) => m.eticheta).join(', ');
-    $('#gata').showModal();
-  } catch { mesaj('Nu s-a salvat. Încearcă din nou.', true); }
+    if (!nesalvat) mesaj('✓ Salvat la ' + new Date().toLocaleTimeString('ro', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+    else schimbat();
+  } catch { nesalvat = true; mesaj('Nu s-a salvat. Încearcă din nou.', true); }
   $('#salveaza').disabled = false;
 };
 
@@ -167,7 +162,7 @@ $('#salveaza').onclick = async () => {
   for (const [t, [nume]] of Object.entries(TIPURI)) {
     const l = document.createElement('label');
     l.innerHTML = `<input type="radio" name="tip" value="${t}">${nume}`;
-    $('input', l).onchange = () => { mesaj('Modificări nesalvate'); puneTip(t, true); };
+    $('input', l).onchange = () => { schimbat(); puneTip(t, true); };
     $('#tipuri').append(l);
   }
   $('#text1').value = s.text1; $('#text2').value = s.text2; $('#indemn').value = s.indemn;

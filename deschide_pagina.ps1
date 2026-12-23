@@ -13,7 +13,7 @@ if ($Invitati) {
     $j = if (Test-Path $pref) { [IO.File]::ReadAllText($pref) | ConvertFrom-Json } else { New-Object PSObject }
     $j | Add-Member -Force translate ([pscustomobject]@{ enabled = $false })
     [IO.File]::WriteAllText($pref, ($j | ConvertTo-Json -Depth 60 -Compress))
-    Start-Process msedge.exe -ArgumentList "--kiosk $u", '--edge-kiosk-type=fullscreen', '--lang=ro', '--no-first-run', '--disable-pinch', '--disable-features=Translate,msEdgeTranslate', '--hide-crash-restore-bubble', "--user-data-dir=`"$profilEdge`""
+    Start-Process msedge.exe -ArgumentList "--kiosk $u/?invitati=1", '--edge-kiosk-type=fullscreen', '--lang=ro', '--no-first-run', '--disable-pinch', '--disable-features=Translate,msEdgeTranslate', '--hide-crash-restore-bubble', "--user-data-dir=`"$profilEdge`""
 } elseif ($Pregatire) {
     Start-Process "$u/cabina/pregatire"
 } else {

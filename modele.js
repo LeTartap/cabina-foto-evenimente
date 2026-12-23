@@ -16,6 +16,8 @@
     #alege-model.lucreaza button:not(.ales) { opacity: .35; }
     #alt-model { position: fixed; top: 24px; right: 24px; z-index: 8000; border: 0; border-radius: 16px; padding: 18px 28px;
       font-family: inherit; font-weight: 600; font-size: clamp(20px, 1.9vw, 36px); line-height: 1.3; color: #fff; background: #5f7f66; cursor: pointer; box-shadow: 0 4px 14px #0004; }
+    #pregatire { position: fixed; left: 20px; bottom: 20px; z-index: 7000; padding: 10px 18px; border-radius: 12px; background: #000a; color: #fff;
+      font: 600 17px 'Segoe UI', sans-serif; text-decoration: none; }
     body.dupa-poza .action-button-delete { display: none !important; }`;
   document.head.append(stil);
 
@@ -90,6 +92,26 @@
     }
   }
   setInterval(() => { verifica(); ascundeStergerea(); }, 200); // aplicatia schimba adresa fara eveniment
+
+  // intoarcerea la configurare: buton vizibil in fereastra obisnuita; la invitati, 5 atingeri in coltul din stanga jos
+  const PREGATIRE = '/cabina/pregatire';
+  const laStart = () => /^(#\/)?$/.test(location.hash);
+  if (new URLSearchParams(location.search).has('invitati')) localStorage.setItem('cabina-invitati', '1'); // ecranul complet are profilul lui
+  const invitati = localStorage.getItem('cabina-invitati') === '1';
+  if (!invitati) {
+    const a = document.createElement('a');
+    a.id = 'pregatire';
+    a.href = PREGATIRE;
+    a.textContent = '⚙ Pregătește evenimentul';
+    document.body.append(a);
+    setInterval(() => { a.hidden = !laStart(); a.style.display = a.hidden ? 'none' : ''; }, 200);
+  }
+  let atingeri = [];
+  document.addEventListener('pointerdown', (e) => {
+    if (!laStart() || e.clientX > 130 || e.clientY < innerHeight - 130) { atingeri = []; return; }
+    atingeri = [...atingeri.filter((t) => e.timeStamp - t < 3000), e.timeStamp];
+    if (atingeri.length >= 5) location.href = PREGATIRE;
+  }, true);
 
   // dupa salvarea unui eveniment, ecranul de start isi ia singur textul nou
   let versiune = null;

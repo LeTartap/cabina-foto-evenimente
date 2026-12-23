@@ -82,6 +82,10 @@ Fiecare pornește și digiCamControl, dacă e nevoie. **Fereastra neagră trebui
 
 **Ce face invitatul:** apasă Poză sau Colaj, așteaptă numărătoarea, atinge modelul dorit, apoi Tipărește. Dacă nu alege nimic, rămâne primul model.
 
+**Înapoi la configurare**, din ecranul de start:
+- în fereastra obișnuită, butonul **⚙ Pregătește evenimentul**, jos în stânga;
+- pe tot ecranul (invitați), **5 atingeri rapide în colțul din stânga jos**. Nu cere parolă, deci nu le arăta invitaților.
+
 **Admin:** 5 clicuri rapide în colțul din dreapta sus al ecranului de start, apoi parola.
 
 ## Pregătirea unui eveniment
@@ -89,7 +93,7 @@ Fiecare pornește și digiCamControl, dacă e nevoie. **Fereastra neagră trebui
 2. Alege **Nuntă**, **Botez** sau **Alt eveniment**. La primele două se bifează singure trei modele potrivite.
 3. Scrie rândul mare și al doilea rând. Al doilea poate rămâne gol.
 4. Bifează modelele. Cu cel mult patru, toate încap pe un singur rând la invitați.
-5. Apasă **Salvează**. Apare o confirmare, de unde poți deschide direct cabina. Ecranul de start își ia singur textul nou, în câteva secunde.
+5. Apasă **Salvează**. Jos apare „✓ Salvat”, cu ora. Butonul **Deschide cabina** e separat și te duce la ecranul de start. Ecranul de start își ia singur textul nou, în câteva secunde.
 
 „Alt text doar pentru modelul acesta” pune alt text pe o singură ramă. Textele au cel mult 60 de caractere, iar cele lungi se micșorează ca să încapă. Pozele deja făcute păstrează textul vechi.
 
