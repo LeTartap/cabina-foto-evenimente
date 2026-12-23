@@ -113,14 +113,23 @@
     if (atingeri.length >= 5) location.href = PREGATIRE;
   }, true);
 
-  // dupa salvarea unui eveniment, ecranul de start isi ia singur textul nou
-  let versiune = null;
-  setInterval(async () => {
-    if (!/^(#\/)?$/.test(location.hash)) return;
+  // dupa salvarea unui eveniment, orice ecran deschis isi schimba textul pe loc, si in timpul unei poze
+  let versiune = null, intreaba = false;
+  async function improspateaza() {
+    if (intreaba) return;
+    intreaba = true;
     try {
-      const v = await fetch('/cabina/versiune').then((r) => r.json());
-      if (versiune !== null && v !== versiune && /^(#\/)?$/.test(location.hash)) location.reload();
-      versiune = v;
-    } catch { /* cabina e oprita */ }
-  }, 5000);
+      const v = await fetch('/cabina/versiune', { cache: 'no-store' }).then((r) => r.json());
+      if (v !== versiune) {
+        const nou = await fetch('/api/config', { cache: 'no-store' }).then((r) => r.json());
+        const magazin = document.querySelector('#q-app').__vue_app__.config.globalProperties.$pinia.state.value['configuration-store'];
+        Object.assign(magazin.configuration.uisettings, nou.uisettings);
+        versiune = v;
+      }
+    } catch { /* cabina e oprita sau pagina inca se incarca; mai incearca */ }
+    intreaba = false;
+  }
+  setInterval(improspateaza, 1000);
+  for (const e of ['pageshow', 'focus']) addEventListener(e, improspateaza);
+  document.addEventListener('visibilitychange', improspateaza); // in fundal, browserul rareste verificarile
 })();

@@ -84,11 +84,21 @@ def pregatire_salveaza(e: Eveniment, request: Request):
     return {"ok": True}
 
 
+@ruta.get("/userdata/rame/{cale:path}")
+def fisier_rama(cale: str):
+    """Rama aratata la numaratoare. Aplicatia o trimite fara regula de cache, iar browserul ar arata un timp textul vechi."""
+    f = (RAME / cale).resolve()
+    if not f.is_relative_to(RAME.resolve()) or not f.is_file():
+        raise HTTPException(404, "rama nu exista")
+    return FileResponse(f, headers=FARA_CACHE)
+
+
 @ruta.get("/cabina/versiune")
 def versiune():
     """Ecranul de start se reincarca singur cand se schimba evenimentul."""
     f = RAME / "eveniment.json"
     return f.stat().st_mtime_ns // 1_000_000 if f.exists() else 0
+
 
 def cauta(item_id, stil):
     """Doar sabloanele din lista, doar poze si colaje."""
