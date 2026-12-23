@@ -89,7 +89,7 @@ Fiecare pornește și digiCamControl, dacă e nevoie. **Fereastra neagră trebui
 2. Alege **Nuntă**, **Botez** sau **Alt eveniment**. La primele două se bifează singure trei modele potrivite.
 3. Scrie rândul mare și al doilea rând. Al doilea poate rămâne gol.
 4. Bifează modelele. Cu cel mult patru, toate încap pe un singur rând la invitați.
-5. Apasă **Salvează**. Ecranul de start își ia singur textul nou, în câteva secunde.
+5. Apasă **Salvează**. Apare o confirmare, de unde poți deschide direct cabina. Ecranul de start își ia singur textul nou, în câteva secunde.
 
 „Alt text doar pentru modelul acesta” pune alt text pe o singură ramă. Textele au cel mult 60 de caractere, iar cele lungi se micșorează ca să încapă. Pozele deja făcute păstrează textul vechi.
 

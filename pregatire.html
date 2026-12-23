@@ -39,6 +39,12 @@
   #mesaj.rau { color: #a3262b; }
   dialog { border: 0; border-radius: 12px; padding: 0; max-width: 94vw; }
   dialog::backdrop { background: #000a; }
+  #gata { padding: 34px 40px; width: 560px; text-align: center; }
+  #gata h2 { margin: 0 0 12px; font-size: 28px; color: #3f6a4b; }
+  #gata p { color: #2f2d2a; overflow-wrap: anywhere; }
+  #gata div { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 22px; }
+  #gata a, #gata button { padding: 12px 24px; font: 600 17px "Segoe UI", sans-serif; border: 2px solid #3f6a4b; border-radius: 10px; background: #fff; color: #3f6a4b; text-decoration: none; cursor: pointer; }
+  #gata a { background: #3f6a4b; color: #fff; }
   dialog img { display: block; max-width: 94vw; max-height: 90vh; }
 </style>
 <main>
@@ -55,6 +61,8 @@
 </main>
 <footer><span id="mesaj" role="status"></span><button id="salveaza">Salvează</button></footer>
 <dialog id="mare"><img alt=""></dialog>
+<dialog id="gata" aria-labelledby="gata-titlu"><h2 id="gata-titlu">✓ Evenimentul e salvat</h2><p id="gata-text"></p><p id="gata-modele"></p>
+  <div><a href="/">Deschide cabina</a><button id="ramai">Mai schimb ceva</button></div></dialog>
 <script>
 const $ = (s, r = document) => r.querySelector(s);
 const TIPURI = {
@@ -124,12 +132,13 @@ function card(m, altfel) {
   Object.assign(m, { card: c, bifa, alt1, alt2, img: [...c.querySelectorAll('img')] });
   bifa.checked = m.ales;
   if (altfel) { [alt1.value, alt2.value] = altfel; $('details', c).open = true; }
-  bifa.onchange = () => programeaza(0);
-  alt1.oninput = alt2.oninput = () => programeaza();
+  bifa.onchange = () => { mesaj('Modificări nesalvate'); programeaza(0); };
+  alt1.oninput = alt2.oninput = () => { mesaj('Modificări nesalvate'); programeaza(); };
   m.img.forEach((i) => i.onclick = () => { if (i.src) { $('#mare img').src = i.src; $('#mare').showModal(); } });
   return c;
 }
 
+$('#ramai').onclick = () => $('#gata').close();
 $('#mare').onclick = () => $('#mare').close();
 for (const id of ['text1', 'text2']) $('#' + id).oninput = () => { mesaj('Modificări nesalvate'); programeaza(); };
 $('#indemn').oninput = () => mesaj('Modificări nesalvate');
@@ -145,7 +154,10 @@ $('#salveaza').onclick = async () => {
       modele: alese.map((m) => ({ stil: m.stil, eticheta: m.eticheta, altfel: texte(m) })),
     });
     if (!r.ok) throw new Error(r.status);
-    mesaj('Salvat. Cabina folosește deja textul nou.');
+    mesaj('✓ Salvat');
+    $('#gata-text').textContent = [$('#text1').value.trim(), $('#text2').value.trim()].filter(Boolean).join(' · ');
+    $('#gata-modele').textContent = 'Modele pentru invitați: ' + alese.map((m) => m.eticheta).join(', ');
+    $('#gata').showModal();
   } catch { mesaj('Nu s-a salvat. Încearcă din nou.', true); }
   $('#salveaza').disabled = false;
 };
