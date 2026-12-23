@@ -23,6 +23,7 @@ E construită peste [photobooth-app](https://github.com/photobooth-app/photoboot
 - [Probleme cunoscute](#probleme-cunoscute)
 - [Securitate și date personale](#securitate-și-date-personale)
 - [Înainte de eveniment](#înainte-de-eveniment)
+- [Raspberry Pi](#raspberry-pi)
 
 ## Ce face
 - **Poză**, **Colaj** (3 poze) și **Bumerang**, cu imagine live și numărătoare inversă de 3 secunde.
@@ -42,42 +43,33 @@ E construită peste [photobooth-app](https://github.com/photobooth-app/photoboot
 | photobooth-app | 9.2.2 |
 | digiCamControl | 2.1.7 |
 
-Alte aparate suportate de digiCamControl ar trebui să meargă, dar nu au fost testate. Pentru altă imprimantă trebuie adaptat scriptul de print, vezi [Print](#print).
+Alte aparate suportate de digiCamControl ar trebui să meargă, dar nu au fost testate. Pentru alte imprimante, vezi [Print](#print).
 
 Șabloanele folosesc fonturile Gabriola, Palatino Linotype și Georgia, incluse în Windows.
 
 ## Instalare
-Comenzile se rulează în PowerShell, din folderul proiectului.
+Pe un laptop cu Windows 11 și internet:
 
-**1. digiCamControl.** Instalează-l de pe site-ul oficial, în locul implicit (`C:\Program Files (x86)\digiCamControl`). Pornește-l, activează serverul web din *Settings > Webserver* (portul 5513) și repornește-l.
+1. **Imprimanta:** instaleaz-o cu driverul complet de pe site-ul producătorului. Driverul generic din Windows poate să nu ofere 10×15 fără chenar.
+2. **Folderul:** pune-l într-un loc obișnuit, de exemplu `C:\Cabina`, nu în OneDrive. Vine din pachetul făcut pe calculatorul vechi (vezi mai jos) sau de aici, din *Code > Download ZIP*, dezarhivat.
+3. **Dublu clic pe `Instaleaza.cmd`.** Dacă Windows avertizează, *More info > Run anyway*.
+4. Conectează aparatul pe USB, pornește-l și deschide **`Verifica.cmd`**.
+5. **Schimbă parola de Admin.** Cea implicită a aplicației este `0000`.
 
-**2. Python și photobooth-app:**
+`Instaleaza.cmd` pune doar ce lipsește și întreabă înainte de fiecare program: Python 3.13 (prin WinGet), photobooth-app 9.2.2 (în folderul `venv`) și digiCamControl 2.1.7 (de pe SourceForge, pornit numai dacă fișierul e identic cu cel testat). Apoi activează serverul web din digiCamControl, te lasă să alegi imprimanta și face setările cabinei. Se poate rula din nou oricând; păstrează evenimentul și setările.
+
+`Verifica.cmd` nu schimbă nimic și nu tipărește. Arată ce e în regulă și ce lipsește: programe, fonturi, aparat, imprimantă, setările 10×15, loc pe disc, alimentare și firewall.
+
+### Mutarea pe alt calculator
+Pe calculatorul vechi, rulează:
 
 ```powershell
-py -3.13 -m venv venv
-.\venv\Scripts\python.exe -m pip install -r requirements.txt
+powershell -NoProfile -ExecutionPolicy Bypass -File .\fa_pachet.ps1
 ```
 
-**3. Setările cabinei.** Se rulează din folderul `date`, unde stau setările și pozele:
+Rezultă `Cabina foto - pachet.zip`, cu programul, ramele proprii și evenimentul curent, **fără** poze, parole sau jurnale. Copiază-l pe un stick, dezarhivează-l pe laptop și rulează `Instaleaza.cmd`. Nu copia folderul `venv`: nu merge pe alt calculator.
 
-```powershell
-mkdir date
-cd date
-..\venv\Scripts\python.exe ..\configureaza.py
-..\venv\Scripts\python.exe ..\alegere.py --nume "Ana și Mihai" --data "24.10.2026" --stiluri nunta_eucalipt nunta_trandafiri nunta_monogram
-..\venv\Scripts\python.exe ..\leaga_printul.py
-..\venv\Scripts\python.exe ..\invitati.py
-cd ..
-```
-
-| Script | Ce setează |
-|---|---|
-| `configureaza.py` | aparatul, prin digiCamControl |
-| `alegere.py` | textele, ramele și modelele oferite |
-| `leaga_printul.py` | butonul „Tipărește” |
-| `invitati.py` | ce butoane și texte văd invitații |
-
-**4. Schimbă parola de Admin.** Cea implicită a aplicației este `0000`.
+**Dacă schimbi locul sau numele folderului**, rulează din nou `Instaleaza.cmd`, fiindcă butonul de print ține minte calea.
 
 ## Folosire
 | Dublu clic pe | Ce face |
@@ -153,7 +145,7 @@ Tipuri de hârtie: `OtherPhotoPaper3` (implicit), `GlossyPaperStandard`, `PhotoP
 
 **Toată cabina în simulare:** setează variabila `CABINA_SIMULARE=1` înainte de pornire. Butonul „Tipărește” merge, dar nu iese nicio foaie.
 
-**Altă imprimantă:** numele cozii e în `tipareste.ps1` (`-Imprimanta`) și în `leaga_printul.py`. Numele setărilor sunt specifice driverului Canon, deci la alt model trebuie verificate și schimbate.
+**Altă imprimantă:** se alege în `Instaleaza.cmd`. Pentru driverele Canon se folosesc setările lor, iar pentru restul doar cele standard din Windows. Dacă driverul nu acceptă 10×15 fără chenar, nu se tipărește nimic, iar `Verifica.cmd` arată eroarea. Tipul de hârtie de mai sus contează numai la Canon.
 
 ## Setările aparatului
 Pentru Nikon Z5:
@@ -216,7 +208,10 @@ Nikon --USB--> digiCamControl (5513) --> cabina.py + photobooth-app (127.0.0.1:8
 | `sabloane.py` | cele 8 șabloane de nuntă și botez |
 | `rama.py` | ramele simple și setările pentru poză și colaj |
 | `rama_craciun.py` | rama de Crăciun |
-| `configureaza.py`, `leaga_printul.py`, `invitati.py` | setările inițiale |
+| `Instaleaza.cmd`, `instaleaza.ps1` | instalarea pe un calculator nou |
+| `Verifica.cmd`, `verifica.ps1` | verificarea calculatorului |
+| `fa_pachet.ps1` | pachetul pentru mutarea pe alt calculator |
+| `configureaza.py`, `leaga_printul.py`, `invitati.py` | setările inițiale, rulate de instalator |
 | `tipareste.ps1` | printul |
 | `porneste_cabina.ps1`, `deschide_pagina.ps1` | pornirea și deschiderea browserului |
 | `testeaza.ps1` | probă rapidă cu aparatul: `.\testeaza.ps1 -Actiune image,collage` |
@@ -234,7 +229,7 @@ Nikon --USB--> digiCamControl (5513) --> cabina.py + photobooth-app (127.0.0.1:8
 
 **La actualizarea photobooth-app** retestează tot. `cabina.py` și `modele.py` depind de părți interne ale versiunii 9.2.2, de aceea versiunea e fixată în `requirements.txt`.
 
-**Netestat încă:** funcționarea mai multe ore la rând, printul cu imprimanta oprită sau fără hârtie, alte aparate și alte imprimante.
+**Netestat încă:** funcționarea mai multe ore la rând, printul cu imprimanta oprită sau fără hârtie, alte aparate și alte imprimante, instalarea pe un calculator fără Python și digiCamControl.
 
 ## Securitate și date personale
 - Cabina ascultă doar pe `127.0.0.1`, deci se deschide numai de pe calculatorul ei.
@@ -244,6 +239,7 @@ Nikon --USB--> digiCamControl (5513) --> cabina.py + photobooth-app (127.0.0.1:8
 - Bifează în aplicație doar grafica pe care ai dreptul să o folosești la evenimente plătite.
 
 ## Înainte de eveniment
+- [ ] `Verifica.cmd` fără nimic roșu
 - [ ] textele și modelele salvate, cu o poză și un colaj de probă
 - [ ] un print real din butonul „Tipărește”
 - [ ] hârtie și cerneală de rezervă
@@ -251,6 +247,19 @@ Nikon --USB--> digiCamControl (5513) --> cabina.py + photobooth-app (127.0.0.1:8
 - [ ] parola de Admin schimbată
 - [ ] loc liber pe disc
 - [ ] o repetiție de cel puțin 30 de minute
+
+## Raspberry Pi
+**Nu merge încă pe Raspberry Pi.** Acum e făcută pentru Windows. Ce ar trebui schimbat:
+
+| Acum, pe Windows | Pe Raspberry Pi |
+|---|---|
+| digiCamControl | gphoto2, pe care photobooth-app îl suportă direct |
+| `tipareste.ps1` | print prin CUPS, dacă există driver pentru imprimantă pe procesor ARM |
+| Edge pentru rame și ecran complet | Chromium |
+| fonturile Windows | fonturi libere incluse în proiect |
+| lansatoarele `.cmd` și `.ps1` | un serviciu pornit odată cu sistemul |
+
+Alegerea șablonului, pagina de pregătire și ramele sunt în Python și JavaScript, deci se pot păstra în mare parte. De verificat întâi: driverul imprimantei și imaginea live de la aparat prin gphoto2.
 
 ## Licențe
 Codul din acest depozit este distribuit sub [licența MIT](LICENSE). photobooth-app are tot licența MIT, iar digiCamControl are licența lui proprie; niciunul nu e inclus aici.

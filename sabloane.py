@@ -7,6 +7,7 @@ In cabina se pun cu rama.py --stil NUME.
 
 import argparse
 import math
+import os
 import random
 import re
 import subprocess
@@ -17,7 +18,10 @@ from pathlib import Path
 
 from PIL import Image, ImageOps
 
-EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
+EDGE = next(
+    (str(p) for v in ("ProgramFiles(x86)", "ProgramFiles") if (p := Path(os.environ.get(v, ""), r"Microsoft\Edge\Application\msedge.exe")).is_file()),
+    "msedge.exe",
+)
 L, H = 1800, 1200
 FEREASTRA_POZA = (150, 55, 1500, 1000)
 FERESTRE_COLAJ = [(70, 50, 795, 530), (935, 50, 795, 530), (70, 620, 795, 530)]

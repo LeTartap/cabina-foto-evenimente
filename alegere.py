@@ -10,10 +10,19 @@ import argparse
 import eveniment
 
 p = argparse.ArgumentParser()
-p.add_argument("--nume", required=True, help="textul mare")
+p.add_argument("--din-nou", action="store_true", help="aplica iar evenimentul salvat, de exemplu dupa mutarea pe alt calculator")
+p.add_argument("--nume", help="textul mare")
 p.add_argument("--data", default="", help="al doilea rand, orice text")
-p.add_argument("--stiluri", nargs="+", required=True, help="stil cunoscut sau un folder din userdata/rame")
+p.add_argument("--stiluri", nargs="+", help="stil cunoscut sau un folder din userdata/rame")
 a = p.parse_args()
+if a.din_nou:
+    ev = eveniment.stare()
+    modele = [{**m, "altfel": ev["altfel"].get(m["stil"])} for m in ev["modele"] if m["ales"]]
+    eveniment.salveaza(ev["tip"], ev["text1"], ev["text2"], ev["indemn"], modele)
+    print("Eveniment aplicat din nou:", ev["text1"])
+    raise SystemExit
+if not (a.nume and a.stiluri):
+    p.error("lipsesc --nume si --stiluri")
 stiluri = list(dict.fromkeys(a.stiluri))
 for s in stiluri:
     if s not in eveniment.toate():

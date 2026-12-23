@@ -26,3 +26,8 @@
 !/.gitignore
 !/.gitattributes
 !/LICENSE
+!/instaleaza.ps1
+!/verifica.ps1
+!/fa_pachet.ps1
+!/Instaleaza.cmd
+!/Verifica.cmd

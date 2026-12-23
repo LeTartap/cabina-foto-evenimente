@@ -3,6 +3,11 @@ param([switch]$FaraBrowser, [switch]$Invitati, [switch]$Pregatire)
 $cabina = $PSScriptRoot
 $dcc = 'C:\Program Files (x86)\digiCamControl\CameraControl.exe'
 
+if (-not (Test-Path (Join-Path $cabina 'venv\Scripts\python.exe')) -or -not (Test-Path $dcc) -or -not (Test-Path (Join-Path $cabina 'date\config\config.json'))) {
+    Write-Host 'Cabina nu e instalata complet aici. Ruleaza intai Instaleaza.cmd.'
+    exit 1
+}
+
 function Test-Port([int]$Port) {
     $c = New-Object Net.Sockets.TcpClient
     try { $c.Connect('127.0.0.1', $Port); return $true } catch { return $false } finally { $c.Close() }
