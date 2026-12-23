@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ro">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Pregătește evenimentul</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f4f2ee; color: #2f2d2a; font: 17px/1.45 "Segoe UI", sans-serif; }
+  main { max-width: 1180px; margin: auto; padding: 28px 24px 120px; }
+  h1 { font-size: 30px; margin: 0 0 18px; }
+  h2 { font-size: 20px; margin: 30px 0 4px; }
+  p { margin: 0 0 14px; color: #6a655d; }
+  .tipuri { display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+  .tipuri label { padding: 10px 22px; background: #fff; border: 2px solid #d9d4cb; border-radius: 10px; cursor: pointer; }
+  .tipuri label:has(:checked) { border-color: #4f7a5b; background: #e8f0e9; font-weight: 600; }
+  .tipuri input { position: absolute; opacity: 0; }
+  .tipuri label:has(:focus-visible) { outline: 3px solid #4f7a5b66; }
+  .campuri { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+  .camp { display: block; font-weight: 600; }
+  input[type=text] { display: block; width: 100%; margin-top: 5px; padding: 11px 13px; font: inherit; font-weight: 400; border: 1px solid #bdb7ac; border-radius: 8px; background: #fff; }
+  .carduri { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 16px; }
+  .card { background: #fff; border: 2px solid #dfdad1; border-radius: 12px; padding: 12px; }
+  .card.ales { border-color: #4f7a5b; }
+  .cap { display: flex; align-items: center; gap: 9px; font-weight: 600; cursor: pointer; }
+  .cap input { width: 20px; height: 20px; accent-color: #4f7a5b; }
+  .cap em { margin-left: auto; font-style: normal; font-weight: 400; font-size: 14px; color: #6a655d; }
+  .poze { display: none; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .ales .poze { display: grid; }
+  .poze img { width: 100%; aspect-ratio: 3/2; object-fit: contain; background: #ece8e1; border-radius: 6px; cursor: zoom-in; transition: opacity .15s; }
+  .poze img.asteapta { opacity: .35; }
+  details { display: none; margin-top: 10px; font-size: 15px; }
+  .ales details { display: block; }
+  summary { cursor: pointer; color: #46684f; }
+  .nota { display: none; margin: 10px 0 0; font-size: 14px; }
+  .ales .nota { display: block; }
+  footer { position: fixed; inset: auto 0 0; background: #fff; border-top: 1px solid #d9d4cb; padding: 14px 24px; display: flex; justify-content: center; align-items: center; gap: 20px; }
+  footer button { padding: 13px 34px; font: 600 18px "Segoe UI", sans-serif; color: #fff; background: #3f6a4b; border: 0; border-radius: 10px; cursor: pointer; }
+  footer button:disabled { background: #9aa89d; cursor: wait; }
+  #mesaj.rau { color: #a3262b; }
+  dialog { border: 0; border-radius: 12px; padding: 0; max-width: 94vw; }
+  dialog::backdrop { background: #000a; }
+  dialog img { display: block; max-width: 94vw; max-height: 90vh; }
+</style>
+<main>
+  <h1>Pregătește evenimentul</h1>
+  <div class="tipuri" id="tipuri"></div>
+  <div class="campuri">
+    <label class="camp"><span id="et1"></span><input type="text" id="text1" maxlength="60" autocomplete="off"></label>
+    <label class="camp"><span id="et2"></span><input type="text" id="text2" maxlength="60" autocomplete="off"></label>
+    <label class="camp">Îndemnul de pe ecranul de start<input type="text" id="indemn" maxlength="60" autocomplete="off"></label>
+  </div>
+  <h2>Modele pentru invitați</h2>
+  <p>Bifează modelele dorite. Primul bifat rămâne pe poză dacă invitatul nu alege nimic. Apasă pe o imagine ca să o vezi mare.</p>
+  <div class="carduri" id="carduri"></div>
+</main>
+<footer><span id="mesaj" role="status"></span><button id="salveaza">Salvează</button></footer>
+<dialog id="mare"><img alt=""></dialog>
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const TIPURI = {
+  nunta: ['Nuntă', 'Numele mirilor', 'Data', 'Ana și Mihai', '24.10.2026'],
+  botez: ['Botez', 'Numele copilului', 'Al doilea rând', 'Maria', 'Botezul meu · 24.10.2026'],
+  alt: ['Alt eveniment', 'Textul mare', 'Al doilea rând (poate fi gol)', 'La mulți ani!', '23.12.2026'],
+};
+let modele = [], tip = 'nunta', ceas;
+
+const mesaj = (t, rau) => { $('#mesaj').textContent = t; $('#mesaj').className = rau ? 'rau' : ''; };
+const trimite = (u, date) => fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(date) });
+
+function puneTip(t, alegeModele) {
+  tip = t;
+  const [, e1, e2, p1, p2] = TIPURI[t];
+  $('#et1').textContent = e1; $('#et2').textContent = e2;
+  $('#text1').placeholder = 'ex.: ' + p1; $('#text2').placeholder = 'ex.: ' + p2;
+  $(`#tipuri input[value=${t}]`).checked = true;
+  if (alegeModele && t !== 'alt') {
+    const potrivite = modele.filter((m) => m.stil.startsWith(t));
+    modele.forEach((m) => m.bifa.checked = potrivite.slice(0, 3).includes(m));
+    modele.sort((a, b) => b.stil.startsWith(t) - a.stil.startsWith(t));
+    $('#carduri').append(...modele.map((m) => m.card));
+  }
+  programeaza(0);
+}
+
+function texte(m) {
+  const a = m.alt1.value.trim(), b = m.alt2.value.trim();
+  return m.cu_text && (a || b) ? [a, b] : null;
+}
+
+function programeaza(ms = 600) { clearTimeout(ceas); ceas = setTimeout(reinnoieste, ms); }
+
+function reinnoieste() {
+  for (const m of modele) {
+    m.card.classList.toggle('ales', m.bifa.checked);
+    if (!m.bifa.checked) continue;
+    const [text1, text2] = texte(m) ?? [$('#text1').value.trim(), $('#text2').value.trim()];
+    const cheie = JSON.stringify([text1, text2]);
+    if (m.cheie === cheie) continue;
+    m.cheie = cheie;
+    m.img.forEach(async (img, i) => {
+      img.classList.add('asteapta');
+      try {
+        const r = await trimite('/cabina/pregatire/proba', { stil: m.stil, text1, text2, colaj: !!i });
+        if (!r.ok) throw new Error(r.status);
+        const poza = URL.createObjectURL(await r.blob());
+        if (m.cheie !== cheie) return;  // intre timp s-a scris altceva
+        URL.revokeObjectURL(img.src); img.src = poza; img.classList.remove('asteapta');
+      } catch { if (m.cheie === cheie) { m.cheie = null; mesaj('Previzualizarea nu a mers. Schimbă textul sau reîncarcă pagina.', true); } }
+    });
+  }
+}
+
+function card(m, altfel) {
+  const c = document.createElement('div');
+  c.className = 'card';
+  c.innerHTML = `<label class="cap"><input type="checkbox"><span></span><em></em></label>
+    <div class="poze"><img alt="Poza"><img alt="Colajul"></div>
+    ${m.cu_text ? `<details><summary>Alt text doar pentru modelul acesta</summary>
+      <input type="text" maxlength="60" placeholder="Textul mare" aria-label="Textul mare"><input type="text" maxlength="60" placeholder="Al doilea rând" aria-label="Al doilea rând"></details>`
+      : '<p class="nota">Ramă proprie: textul face parte din imagine.</p><input type="hidden"><input type="hidden">'}`;
+  $('.cap span', c).textContent = m.eticheta;
+  $('.cap em', c).textContent = m.stil.startsWith('nunta') ? 'nuntă' : m.stil.startsWith('botez') ? 'botez' : '';
+  const [bifa, alt1, alt2] = c.querySelectorAll('input');
+  Object.assign(m, { card: c, bifa, alt1, alt2, img: [...c.querySelectorAll('img')] });
+  bifa.checked = m.ales;
+  if (altfel) { [alt1.value, alt2.value] = altfel; $('details', c).open = true; }
+  bifa.onchange = () => programeaza(0);
+  alt1.oninput = alt2.oninput = () => programeaza();
+  m.img.forEach((i) => i.onclick = () => { if (i.src) { $('#mare img').src = i.src; $('#mare').showModal(); } });
+  return c;
+}
+
+$('#mare').onclick = () => $('#mare').close();
+for (const id of ['text1', 'text2']) $('#' + id).oninput = () => { mesaj('Modificări nesalvate'); programeaza(); };
+$('#indemn').oninput = () => mesaj('Modificări nesalvate');
+
+$('#salveaza').onclick = async () => {
+  const alese = modele.filter((m) => m.bifa.checked);
+  if (!alese.length) return mesaj('Bifează cel puțin un model.', true);
+  $('#salveaza').disabled = true;
+  mesaj('Se salvează…');
+  try {
+    const r = await trimite('/cabina/pregatire/salveaza', {
+      tip, text1: $('#text1').value.trim(), text2: $('#text2').value.trim(), indemn: $('#indemn').value.trim(),
+      modele: alese.map((m) => ({ stil: m.stil, eticheta: m.eticheta, altfel: texte(m) })),
+    });
+    if (!r.ok) throw new Error(r.status);
+    mesaj('Salvat. Cabina folosește deja textul nou.');
+  } catch { mesaj('Nu s-a salvat. Încearcă din nou.', true); }
+  $('#salveaza').disabled = false;
+};
+
+(async () => {
+  const s = await fetch('/cabina/pregatire/date').then((r) => r.json());
+  for (const [t, [nume]] of Object.entries(TIPURI)) {
+    const l = document.createElement('label');
+    l.innerHTML = `<input type="radio" name="tip" value="${t}">${nume}`;
+    $('input', l).onchange = () => { mesaj('Modificări nesalvate'); puneTip(t, true); };
+    $('#tipuri').append(l);
+  }
+  $('#text1').value = s.text1; $('#text2').value = s.text2; $('#indemn').value = s.indemn;
+  modele = s.modele;
+  $('#carduri').append(...modele.map((m) => card(m, s.altfel?.[m.stil])));
+  puneTip(s.tip in TIPURI ? s.tip : 'alt', false);
+})().catch(() => mesaj('Pagina nu a putut citi setările cabinei.', true));
+</script>
+</html>

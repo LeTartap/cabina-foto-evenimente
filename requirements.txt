@@ -1,0 +1,1 @@
+photobooth-app==9.2.2

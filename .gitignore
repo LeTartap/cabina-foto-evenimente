@@ -1,0 +1,27 @@
+# Lista alba: nimic nu ajunge in Git daca nu e trecut aici.
+# In date/ sunt pozele invitatilor si parola de Admin; in surse/ grafica cu licenta necunoscuta.
+/*
+!/docs/
+!/alegere.py
+!/cabina.py
+!/configureaza.py
+!/eveniment.py
+!/invitati.py
+!/leaga_printul.py
+!/modele.py
+!/modele.js
+!/pregatire.html
+!/rama.py
+!/rama_craciun.py
+!/sabloane.py
+!/deschide_pagina.ps1
+!/porneste_cabina.ps1
+!/testeaza.ps1
+!/tipareste.ps1
+!/Cabina pentru invitati.cmd
+!/Porneste cabina.cmd
+!/Pregateste evenimentul.cmd
+!/README.md
+!/requirements.txt
+!/.gitignore
+!/.gitattributes
