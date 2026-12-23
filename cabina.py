@@ -42,6 +42,16 @@ def copie_proprie(cale, limita=8.0):
         time.sleep(0.08)
     raise RuntimeError(f"{cale.name} nu e gata dupa {limita} s")
 
+
+def fara_selectie():
+    """Un clic in fereastra neagra ar selecta text si ar pune toata cabina pe pauza (QuickEdit)."""
+    k = ctypes.windll.kernel32
+    k.GetStdHandle.restype = ctypes.c_void_p
+    intrare, mod = ctypes.c_void_p(k.GetStdHandle(-10)), ctypes.c_ulong()
+    if k.GetConsoleMode(intrare, ctypes.byref(mod)):
+        k.SetConsoleMode(intrare, (mod.value | 0x80) & ~0x40)
+
+
 class Curatenie(threading.Thread):
     """digiCamControl lasa in TEMP cate o copie a fiecarei poze. Atinge doar fisierele anuntate de el acum.
 
@@ -124,6 +134,7 @@ import modele  # noqa: E402
 modele.instaleaza()  # alegerea sablonului dupa poza
 
 if __name__ == "__main__":
+    fara_selectie()
     # ecranul si calculatorul nu adorm cat merge cabina (ES_CONTINUOUS | SYSTEM | DISPLAY)
     ctypes.windll.kernel32.SetThreadExecutionState(0x80000003)
     main(sys.argv[1:])

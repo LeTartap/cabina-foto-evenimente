@@ -65,7 +65,7 @@ const TIPURI = {
 let modele = [], tip = 'nunta', ceas;
 
 const mesaj = (t, rau) => { $('#mesaj').textContent = t; $('#mesaj').className = rau ? 'rau' : ''; };
-const trimite = (u, date) => fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(date) });
+const trimite = (u, date) => fetch(u, { method: 'POST', signal: AbortSignal.timeout(60000), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(date) });
 
 function puneTip(t, alegeModele) {
   tip = t;
@@ -105,7 +105,7 @@ function reinnoieste() {
         const poza = URL.createObjectURL(await r.blob());
         if (m.cheie !== cheie) return;  // intre timp s-a scris altceva
         URL.revokeObjectURL(img.src); img.src = poza; img.classList.remove('asteapta');
-      } catch { if (m.cheie === cheie) { m.cheie = null; mesaj('Previzualizarea nu a mers. Schimbă textul sau reîncarcă pagina.', true); } }
+      } catch { if (m.cheie === cheie) { m.cheie = null; mesaj('Cabina nu răspunde. Apasă Esc în fereastra neagră, apoi reîncarcă pagina.', true); } }
     });
   }
 }

@@ -220,6 +220,7 @@ Nikon --USB--> digiCamControl (5513) --> cabina.py + photobooth-app (127.0.0.1:8
 | Problemă | Ce faci |
 |---|---|
 | „digiCamControl nu răspunde” | verifică serverul web din setările lui și portul 5513 |
+| Totul s-a blocat, iar titlul ferestrei negre începe cu „Select” | apasă Esc în fereastra neagră; din versiunea actuală, un clic acolo nu mai oprește cabina |
 | Nu apare imaginea live | verifică dacă aparatul e pornit și cablul USB, apoi repornește cabina |
 | Pozele ies la 1920×1080 | aparatul e pe film; pune-l pe foto |
 | Se văd butoanele sau textele vechi | reîncarcă pagina cu F5 |
