@@ -253,4 +253,4 @@ Nikon --USB--> digiCamControl (5513) --> cabina.py + photobooth-app (127.0.0.1:8
 - [ ] o repetiție de cel puțin 30 de minute
 
 ## Licențe
-photobooth-app este distribuit sub licența MIT. digiCamControl are licența lui proprie. Pentru codul din acest depozit nu a fost aleasă încă o licență.
+Codul din acest depozit este distribuit sub [licența MIT](LICENSE). photobooth-app are tot licența MIT, iar digiCamControl are licența lui proprie; niciunul nu e inclus aici.
