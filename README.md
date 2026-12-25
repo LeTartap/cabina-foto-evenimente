@@ -56,7 +56,7 @@ Pe un laptop cu Windows 11 și internet:
 4. Conectează aparatul pe USB, pornește-l și deschide **`Verifica.cmd`**.
 5. **Schimbă parola de Admin.** Cea implicită a aplicației este `0000`.
 
-`Instaleaza.cmd` pune doar ce lipsește și întreabă înainte de fiecare program: Microsoft Edge și Python 3.13 (prin WinGet), photobooth-app 9.2.2 (în folderul `venv`) și digiCamControl 2.1.7 (de pe SourceForge, pornit numai dacă fișierul e identic cu cel testat). Apoi activează serverul web din digiCamControl, te lasă să alegi imprimanta și face setările cabinei. Se poate rula din nou oricând; păstrează evenimentul și setările, iar o instalare întreruptă se reia. Ce s-a afișat rămâne în `date\instalare.log`.
+`Instaleaza.cmd` pune doar ce lipsește și întreabă înainte de fiecare program: Microsoft Edge, Python 3.13 și, dacă e prea vechi, Microsoft Visual C++ (toate prin WinGet), photobooth-app 9.2.2 (în folderul `venv`) și digiCamControl 2.1.7 (de pe SourceForge, pornit numai dacă fișierul e identic cu cel testat). Apoi activează serverul web din digiCamControl, te lasă să alegi imprimanta și face setările cabinei. Se poate rula din nou oricând; păstrează evenimentul și setările, iar o instalare întreruptă se reia. Ce s-a afișat rămâne în `date\instalare.log`.
 
 `Verifica.cmd` nu schimbă nimic și nu tipărește. Arată ce e în regulă și ce lipsește: programe, fonturi, aparat, imprimantă, setările 10×15, loc pe disc, alimentare și firewall.
 
@@ -236,7 +236,7 @@ Nikon --USB--> digiCamControl (5513) --> cabina.py + photobooth-app (127.0.0.1:8
 
 **La actualizarea photobooth-app** retestează tot. `cabina.py` și `modele.py` depind de părți interne ale versiunii 9.2.2, de aceea versiunea e fixată în `requirements.txt`.
 
-**Netestat încă:** funcționarea mai multe ore la rând, printul cu imprimanta oprită sau fără hârtie, alte aparate și alte imprimante, instalarea pe un calculator fără Python și digiCamControl.
+**Netestat încă:** funcționarea mai multe ore la rând, printul cu imprimanta oprită sau fără hârtie, alte aparate și alte imprimante.
 
 ## Securitate și date personale
 - Cabina ascultă doar pe `127.0.0.1`, deci se deschide numai de pe calculatorul ei.

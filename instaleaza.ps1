@@ -80,6 +80,14 @@ if (Test-Path $venv) { try { $bun = (& $venv -c 'import sys; print(sys.prefix)')
 if (-not $bun) { & $python -m venv --clear (Join-Path $cabina 'venv'); if ($LASTEXITCODE -ne 0) { Stop-Instalare 'nu am putut crea folderul venv.' } }
 & $venv -m pip install --disable-pip-version-check -q -r (Join-Path $cabina 'requirements.txt')
 if ($LASTEXITCODE -ne 0) { Stop-Instalare 'photobooth-app nu s-a instalat. Verifica internetul.' }
+# cu un Visual C++ vechi sau lipsa, onnxruntime opreste Python fara mesaj (vazut cu 14.24)
+function Test-Onnx { try { & $venv -c 'import onnxruntime' 2>$null | Out-Null } catch { }; return $LASTEXITCODE -eq 0 }
+if (-not (Test-Onnx)) {
+    if (-not (Get-Command winget.exe -ErrorAction SilentlyContinue)) { Stop-Instalare 'instaleaza Microsoft Visual C++ Redistributable x64 de pe microsoft.com, apoi ruleaza din nou.' }
+    if (-not (Confirm-Pas 'Microsoft Visual C++ lipseste sau e prea vechi. Il instalez?')) { Stop-Instalare 'cabina are nevoie de Microsoft Visual C++ Redistributable x64 la zi.' }
+    winget install --id Microsoft.VCRedist.2015+.x64 -e --source winget --silent --accept-package-agreements --accept-source-agreements
+    if (-not (Test-Onnx)) { Stop-Instalare 'aplicatia tot nu porneste. Reporneste calculatorul si ruleaza din nou.' }
+}
 Write-Host 'instalata'
 
 Write-Pas '3/6 digiCamControl (legatura cu aparatul)'
