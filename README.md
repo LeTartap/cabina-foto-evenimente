@@ -151,7 +151,7 @@ Tipuri de hârtie: `OtherPhotoPaper3` (implicit), `GlossyPaperStandard`, `PhotoP
 
 **Altă imprimantă:** se alege în `Instaleaza.cmd`. Pentru driverul Canon G600 se folosesc setările lui, iar pentru restul cele standard din Windows, cu mărimea cea mai apropiată de 10×15 oferită de driver. Dacă nu există una, nu se tipărește nimic, iar `Verifica.cmd` arată eroarea. Dacă driverul nu confirmă printul fără chenar, apare doar un avertisment: fă o foaie de probă. Tipul de hârtie de mai sus contează numai la G600.
 
-**Canon SELPHY CP1300:** folosește hârtia ei de 100×148 mm; poza umple foaia și pierde cam 1 mm la capete. Pauza implicită între foi este de 60 de secunde. Netestat încă pe hârtie.
+**Canon SELPHY CP1300:** folosește hârtia ei de 100×148 mm; poza umple foaia și pierde cam 1 mm la capete. Pauza implicită între foi este de 60 de secunde. Instalează driverul Canon: cu driverul generic Microsoft IPP, simularea trecea, dar printurile rămâneau în coadă cu eroare. Netestat încă pe hârtie.
 
 ## Setările aparatului
 Pentru Nikon Z5:

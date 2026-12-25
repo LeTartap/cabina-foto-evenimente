@@ -1,4 +1,4 @@
-# Tipareste o poza 1800x1200 pe hartie 10x15, fara chenar. Nu schimba setarile implicite ale imprimantei.
+﻿# Tipareste o poza 1800x1200 pe hartie 10x15, fara chenar. Nu schimba setarile implicite ale imprimantei.
 param(
     [Parameter(Mandatory = $true)][string]$Fisier,
     [ValidateSet('OtherPhotoPaper3', 'GlossyPaperStandard', 'PhotoPaperPlusGlossy2', 'SuperPhotoSilky', 'PhotoPaperProLuster', 'MattePhoto')]
@@ -45,14 +45,46 @@ if ($canon) {
     $marime = $poate.PageMediaSizeCapability |
         Where-Object { $_.Width -and $_.Height -and [math]::Abs($_.Width - 384) -le 12 -and [math]::Abs($_.Height - 576) -le 20 } |
         Sort-Object { [math]::Abs($_.Width - 384) + [math]::Abs($_.Height - 576) } | Select-Object -First 1
-    if (-not $marime) { Write-Output 'EROARE: driverul nu ofera hartie 10x15; nu am tiparit.'; exit 1 }
-    $lat = [double]$marime.Width; $inalt = [double]$marime.Height
-    $cerut = New-Object System.Printing.PrintTicket
-    $cerut.PageMediaSize = $marime
-    $cerut.PageOrientation = [System.Printing.PageOrientation]::Portrait
-    if ($poate.PageBorderlessCapability -contains [System.Printing.PageBorderless]::Borderless) { $cerut.PageBorderless = [System.Printing.PageBorderless]::Borderless }
-    if ($poate.PageMediaTypeCapability -contains [System.Printing.PageMediaType]::Photographic) { $cerut.PageMediaType = [System.Printing.PageMediaType]::Photographic }
-    if ($poate.OutputQualityCapability -contains [System.Printing.OutputQuality]::High) { $cerut.OutputQuality = [System.Printing.OutputQuality]::High }
+    if ($marime) {
+        $lat = [double]$marime.Width; $inalt = [double]$marime.Height
+        $cerut = New-Object System.Printing.PrintTicket
+        $cerut.PageMediaSize = $marime
+        $cerut.PageOrientation = [System.Printing.PageOrientation]::Portrait
+        if ($poate.PageBorderlessCapability -contains [System.Printing.PageBorderless]::Borderless) { $cerut.PageBorderless = [System.Printing.PageBorderless]::Borderless }
+        if ($poate.PageMediaTypeCapability -contains [System.Printing.PageMediaType]::Photographic) { $cerut.PageMediaType = [System.Printing.PageMediaType]::Photographic }
+        if ($poate.OutputQualityCapability -contains [System.Printing.OutputQuality]::High) { $cerut.OutputQuality = [System.Printing.OutputQuality]::High }
+    } else {
+        # driverul Canon SELPHY isi numeste singur hartiile ("P borderless 4x6..."), deci se cauta in lista lui, dupa marime (microni)
+        $lista = New-Object Xml
+        $lista.Load($q.GetPrintCapabilitiesAsXml($q.UserPrintTicket))
+        $gasite = foreach ($o in $lista.SelectNodes("//*[local-name()='Feature' and @name='psk:PageMediaSize']/*[local-name()='Option' and @name]")) {
+            $w = $o.SelectSingleNode("*[@name='psk:MediaSizeWidth']/*[local-name()='Value']")
+            $h = $o.SelectSingleNode("*[@name='psk:MediaSizeHeight']/*[local-name()='Value']")
+            if (-not $w -or -not $h) { continue }
+            $w = [double]$w.InnerText * 96 / 25400; $h = [double]$h.InnerText * 96 / 25400
+            if ([math]::Abs($w - 384) -gt 12 -or [math]::Abs($h - 576) -gt 20) { continue }
+            $d = $o.SelectSingleNode("*[@name='psk:DisplayName']/*[local-name()='Value']")
+            $d = if ($d) { $d.InnerText } else { '' }
+            [pscustomobject]@{ Nume = $o.GetAttribute('name'); Lat = $w; Inalt = $h; Text = $d
+                Chenar = $(if ($d -match 'borderless') { 0 } elseif ($d -match 'border') { 2 } else { 1 })
+                Diferenta = [math]::Abs($w - 384) + [math]::Abs($h - 576) }
+        }
+        $ales = $gasite | Sort-Object Chenar, Diferenta | Select-Object -First 1
+        if (-not $ales) { Write-Output 'EROARE: driverul nu ofera hartie 10x15; nu am tiparit.'; exit 1 }
+        Write-Output "Hartia driverului: $($ales.Text)"
+        $lat = $ales.Lat; $inalt = $ales.Inalt
+        # acelasi spatiu de nume poate avea alt prefix in tichet
+        $pre, $scurt = $ales.Nume -split ':', 2
+        $spatiu = $lista.DocumentElement.GetNamespaceOfPrefix($pre)
+        $preTichet = $x.DocumentElement.GetPrefixOfNamespace($spatiu)
+        if (-not $preTichet) { $preTichet = 'cabina'; $x.DocumentElement.SetAttribute("xmlns:$preTichet", $spatiu) }
+        Set-Optiune 'psk:PageMediaSize' "${preTichet}:$scurt"
+        # desenul e pe verticala, iar tichetul utilizatorului poate fi Landscape
+        if ($x.SelectSingleNode("//*[local-name()='Feature' and @name='psk:PageOrientation']")) { Set-Optiune 'psk:PageOrientation' 'psk:Portrait' }
+        $ms = New-Object IO.MemoryStream
+        $x.Save($ms); $ms.Position = 0
+        $cerut = New-Object System.Printing.PrintTicket $ms
+    }
 }
 $bilet = $q.MergeAndValidatePrintTicket($q.UserPrintTicket, $cerut).ValidatedPrintTicket
 
@@ -60,8 +92,9 @@ $v = New-Object Xml
 $v.Load($bilet.GetXmlStream())
 $rez = @{}
 foreach ($f in $v.SelectNodes("//*[local-name()='Feature']")) { $rez[($f.name -replace '^.*:')] = ($f.SelectSingleNode("*[local-name()='Option']").name -replace '^.*:') }
-foreach ($k in 'PageMediaSize', 'PageOutputMediaSize', 'PageMediaType', 'PageOutputQuality', 'PageBorderless', 'PageBorderlessExpandLevel') { Write-Output "$k = $($rez[$k])" }
+foreach ($k in 'PageMediaSize', 'PageOrientation', 'PageOutputMediaSize', 'PageMediaType', 'PageOutputQuality', 'PageBorderless', 'PageBorderlessExpandLevel') { Write-Output "$k = $($rez[$k])" }
 if ($canon) { $acceptat = $rez.PageMediaSize -match '4x6' -and $rez.PageBorderless -eq 'Borderless' -and $rez.PageMediaType -eq $Hartie }
+elseif ($ales) { $acceptat = $rez.PageMediaSize -eq $scurt -and $rez.PageOrientation -in $null, 'Portrait' }
 else { $acceptat = $bilet.PageMediaSize.Width -and [math]::Abs($bilet.PageMediaSize.Width - $lat) -lt 1 -and [math]::Abs($bilet.PageMediaSize.Height - $inalt) -lt 1 }
 if (-not $acceptat) { Write-Output 'EROARE: driverul nu a acceptat setarile; nu am tiparit.'; exit 1 }
 if (-not $canon) {
