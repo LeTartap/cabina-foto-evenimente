@@ -12,6 +12,8 @@ import random
 import re
 import subprocess
 import tempfile
+import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from html import escape
 from pathlib import Path
@@ -22,6 +24,7 @@ EDGE = next(
     (str(p) for v in ("ProgramFiles(x86)", "ProgramFiles") if (p := Path(os.environ.get(v, ""), r"Microsoft\Edge\Application\msedge.exe")).is_file()),
     "msedge.exe",
 )
+_EDGE_DEODATA = threading.BoundedSemaphore(3)  # pagina de pregatire cere toate modelele odata
 L, H = 1800, 1200
 FEREASTRA_POZA = (150, 55, 1500, 1000)
 FERESTRE_COLAJ = [(70, 50, 795, 530), (935, 50, 795, 530), (70, 620, 795, 530)]
@@ -331,18 +334,39 @@ def pagina_html(stil, nume, data, colaj, eticheta=None):
 [e,...e.querySelectorAll('tspan')].forEach(q=>q.setAttribute('font-size',q.getAttribute('font-size')*f))}}}})</script>"""
 
 
-def randeaza(html, iesire):
-    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as t:
+def _png_gata(cale):
+    """Imaginea, daca Edge a terminat de scris fisierul; altfel None."""
+    try:
+        with Image.open(cale) as im:
+            return im.convert("RGBA")
+    except (OSError, SyntaxError):  # lipseste sau e scris pe jumatate
+        return None
+
+
+def randeaza(html, iesire, limita=40):
+    with _EDGE_DEODATA, tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as t:
         f, brut = Path(t, "p.html"), Path(t, "p.png")
         f.write_text(html, encoding="utf-8")
-        # fereastra e mai inalta decat plansa, fiindca Edge scade din ea bara de titlu
-        subprocess.run(
+        # Se asteapta imaginea, nu iesirea din Edge: pe unele calculatoare un proces copil ramane deschis mult dupa ce ea e gata.
+        # Fereastra e mai inalta decat plansa, fiindca Edge scade din ea bara de titlu.
+        edge = subprocess.Popen(
             [EDGE, "--headless=new", "--disable-gpu", "--no-first-run", "--hide-scrollbars", f"--user-data-dir={Path(t, 'profil')}",
              "--default-background-color=00000000", "--force-device-scale-factor=1", f"--window-size={L},{H + 200}", f"--screenshot={brut}", f.as_uri()],
-            check=True, capture_output=True, timeout=40,
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         )
-        Image.open(brut).convert("RGBA").crop((0, 0, L, H)).save(iesire, dpi=(300, 300))
-
+        try:
+            sfarsit = time.monotonic() + limita
+            while (im := _png_gata(brut)) is None:
+                if edge.poll():
+                    raise RuntimeError(f"Edge s-a oprit cu codul {edge.returncode}")
+                if time.monotonic() > sfarsit:
+                    raise TimeoutError(f"Edge nu a desenat rama in {limita} secunde")
+                time.sleep(0.1)
+        finally:
+            # doar Edge-ul pornit aici, cu procesele lui copil
+            subprocess.run(["taskkill", "/PID", str(edge.pid), "/T", "/F"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            edge.wait(10)
+        im.crop((0, 0, L, H)).save(iesire, dpi=(300, 300))
 
 def genereaza(stil, nume, data, dosar):
     dosar = Path(dosar)
