@@ -18,8 +18,13 @@ hartie = re.search(r"-Hartie (\w+)", vechi.share_command) if vechi else None
 p = argparse.ArgumentParser()
 p.add_argument("--imprimanta", default=vechi.printer_name if vechi else "Canon G600 series HTTP", help="numele din Windows")
 p.add_argument("--hartie", default=hartie[1] if hartie else "OtherPhotoPaper3")
-p.add_argument("--pauza", type=int, default=vechi.share_blocked_time if vechi else 20, help="secunde intre doua printuri")
+p.add_argument("--pauza", type=int, help="secunde intre doua printuri")
 a = p.parse_args()
+if a.pauza is None:
+    if vechi and vechi.printer_name == a.imprimanta:
+        a.pauza = vechi.share_blocked_time
+    else:
+        a.pauza = 60 if "selphy" in a.imprimanta.lower() else 20  # SELPHY scoate o foaie in aproape un minut
 
 # cu / in loc de \ : aplicatia ar sterge backslash-urile din comanda
 script = (Path(__file__).resolve().parent / "tipareste.ps1").as_posix()

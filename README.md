@@ -38,7 +38,7 @@ E construită peste [photobooth-app](https://github.com/photobooth-app/photoboot
 |---|---|
 | Sistem | Windows 11, PowerShell 5.1, Microsoft Edge |
 | Aparat | Nikon Z5, prin USB |
-| Imprimantă | Canon G600 series |
+| Imprimantă | Canon G600 series (Canon SELPHY CP1300: adaptat, netestat pe hârtie) |
 | Python | 3.13 |
 | photobooth-app | 9.2.2 |
 | digiCamControl | 2.1.7 |
@@ -149,7 +149,9 @@ Tipuri de hârtie: `OtherPhotoPaper3` (implicit), `GlossyPaperStandard`, `PhotoP
 
 **Toată cabina în simulare:** setează variabila `CABINA_SIMULARE=1` înainte de pornire. Butonul „Tipărește” merge, dar nu iese nicio foaie.
 
-**Altă imprimantă:** se alege în `Instaleaza.cmd`. Pentru driverele Canon se folosesc setările lor, iar pentru restul doar cele standard din Windows. Dacă driverul nu acceptă 10×15 fără chenar, nu se tipărește nimic, iar `Verifica.cmd` arată eroarea. Tipul de hârtie de mai sus contează numai la Canon.
+**Altă imprimantă:** se alege în `Instaleaza.cmd`. Pentru driverul Canon G600 se folosesc setările lui, iar pentru restul cele standard din Windows, cu mărimea cea mai apropiată de 10×15 oferită de driver. Dacă nu există una, nu se tipărește nimic, iar `Verifica.cmd` arată eroarea. Dacă driverul nu confirmă printul fără chenar, apare doar un avertisment: fă o foaie de probă. Tipul de hârtie de mai sus contează numai la G600.
+
+**Canon SELPHY CP1300:** folosește hârtia ei de 100×148 mm; poza umple foaia și pierde cam 1 mm la capete. Pauza implicită între foi este de 60 de secunde. Netestat încă pe hârtie.
 
 ## Setările aparatului
 Pentru Nikon Z5:

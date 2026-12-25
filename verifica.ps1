@@ -40,6 +40,7 @@ if ($c) {
         $b = New-Object Drawing.Bitmap 1800, 1200; $b.Save($proba, [Drawing.Imaging.ImageFormat]::Jpeg); $b.Dispose()
         $r = @(powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File (Join-Path $cabina 'tipareste.ps1') -Fisier $proba -Imprimanta $nume -Simulare)
         Write-Stare 'Setarile 10x15 fara chenar' ($LASTEXITCODE -eq 0) '(simulare, fara hartie)' "$(($r | Select-Object -Last 1))"
+        $r | Where-Object { $_ -match '^(Hartie|ATENTIE)' } | ForEach-Object { Write-Host "              $_" }
         Remove-Item $proba
     }
     Write-Stare 'Parola de Admin' ($c.common.admin_password -ne '0000') '' 'e inca 0000; schimb-o din Admin' -DoarAtentie

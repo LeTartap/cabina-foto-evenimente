@@ -4,7 +4,8 @@ param(
     [ValidateSet('OtherPhotoPaper3', 'GlossyPaperStandard', 'PhotoPaperPlusGlossy2', 'SuperPhotoSilky', 'PhotoPaperProLuster', 'MattePhoto')]
     [string]$Hartie = 'OtherPhotoPaper3',
     [string]$Imprimanta = 'Canon G600 series HTTP',
-    [switch]$Simulare
+    [switch]$Simulare,
+    [switch]$Standard   # sare peste setarile speciale Canon; util la probe
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Printing, ReachFramework, PresentationCore, PresentationFramework, WindowsBase
@@ -16,7 +17,10 @@ if ($q.IsOffline -or $q.IsOutOfPaper -or $q.IsPaperJammed -or $q.IsInError) { Wr
 # porneste de la setarile existente si schimba doar ce tine de 10x15
 $x = New-Object Xml
 $x.Load($q.UserPrintTicket.GetXmlStream())
-$canon = $x.DocumentElement.GetNamespaceOfPrefix('ns0000') -match 'canon'   # si alte drivere folosesc prefixul ns0000
+# si alte drivere folosesc prefixul ns0000, iar alte modele Canon (SELPHY) nu au aceleasi setari
+$canon = -not $Standard -and $x.DocumentElement.GetNamespaceOfPrefix('ns0000') -match 'canon' -and
+    $x.SelectSingleNode("//*[local-name()='Feature' and @name='ns0000:PageBorderlessExpandLevel']")
+$lat = 384.0; $inalt = 576.0   # 4x6 inch, in 1/96 inch
 function Set-Optiune([string]$feature, [string]$optiune) {
     $f = $x.SelectSingleNode("//*[local-name()='Feature' and @name='$feature']")
     if (-not $f) { throw "Lipseste setarea $feature" }
@@ -36,12 +40,19 @@ if ($canon) {
     $x.Save($ms); $ms.Position = 0
     $cerut = New-Object System.Printing.PrintTicket $ms
 } else {
-    # alta imprimanta sau driverul generic Windows: doar setarile standard (netestat pe hartie)
+    # alta imprimanta sau driverul generic Windows: marimea cea mai apropiata de 10x15 din ce ofera driverul (SELPHY: 100x148 mm)
+    $poate = $q.GetPrintCapabilities($q.UserPrintTicket)
+    $marime = $poate.PageMediaSizeCapability |
+        Where-Object { $_.Width -and $_.Height -and [math]::Abs($_.Width - 384) -le 12 -and [math]::Abs($_.Height - 576) -le 20 } |
+        Sort-Object { [math]::Abs($_.Width - 384) + [math]::Abs($_.Height - 576) } | Select-Object -First 1
+    if (-not $marime) { Write-Output 'EROARE: driverul nu ofera hartie 10x15; nu am tiparit.'; exit 1 }
+    $lat = [double]$marime.Width; $inalt = [double]$marime.Height
     $cerut = New-Object System.Printing.PrintTicket
-    $cerut.PageMediaSize = New-Object System.Printing.PageMediaSize ([System.Printing.PageMediaSizeName]::NorthAmerica4x6), 384, 576
-    $cerut.PageBorderless = [System.Printing.PageBorderless]::Borderless
-    $cerut.PageMediaType = [System.Printing.PageMediaType]::Photographic
-    $cerut.OutputQuality = [System.Printing.OutputQuality]::High
+    $cerut.PageMediaSize = $marime
+    $cerut.PageOrientation = [System.Printing.PageOrientation]::Portrait
+    if ($poate.PageBorderlessCapability -contains [System.Printing.PageBorderless]::Borderless) { $cerut.PageBorderless = [System.Printing.PageBorderless]::Borderless }
+    if ($poate.PageMediaTypeCapability -contains [System.Printing.PageMediaType]::Photographic) { $cerut.PageMediaType = [System.Printing.PageMediaType]::Photographic }
+    if ($poate.OutputQualityCapability -contains [System.Printing.OutputQuality]::High) { $cerut.OutputQuality = [System.Printing.OutputQuality]::High }
 }
 $bilet = $q.MergeAndValidatePrintTicket($q.UserPrintTicket, $cerut).ValidatedPrintTicket
 
@@ -50,16 +61,29 @@ $v.Load($bilet.GetXmlStream())
 $rez = @{}
 foreach ($f in $v.SelectNodes("//*[local-name()='Feature']")) { $rez[($f.name -replace '^.*:')] = ($f.SelectSingleNode("*[local-name()='Option']").name -replace '^.*:') }
 foreach ($k in 'PageMediaSize', 'PageOutputMediaSize', 'PageMediaType', 'PageOutputQuality', 'PageBorderless', 'PageBorderlessExpandLevel') { Write-Output "$k = $($rez[$k])" }
-if ($rez.PageMediaSize -notmatch '4x6' -or $rez.PageBorderless -ne 'Borderless' -or ($canon -and $rez.PageMediaType -ne $Hartie)) { Write-Output 'EROARE: driverul nu a acceptat setarile; nu am tiparit.'; exit 1 }
+if ($canon) { $acceptat = $rez.PageMediaSize -match '4x6' -and $rez.PageBorderless -eq 'Borderless' -and $rez.PageMediaType -eq $Hartie }
+else { $acceptat = $bilet.PageMediaSize.Width -and [math]::Abs($bilet.PageMediaSize.Width - $lat) -lt 1 -and [math]::Abs($bilet.PageMediaSize.Height - $inalt) -lt 1 }
+if (-not $acceptat) { Write-Output 'EROARE: driverul nu a acceptat setarile; nu am tiparit.'; exit 1 }
+if (-not $canon) {
+    Write-Output ('Hartie = {0:0} x {1:0} mm' -f ($lat * 25.4 / 96), ($inalt * 25.4 / 96))
+    # unele drivere raporteaza margini desi imprimanta tipareste pana la margine; se vede abia pe hartie
+    $zona = $q.GetPrintCapabilities($bilet).PageImageableArea
+    if ($bilet.PageBorderless -ne 'Borderless' -and (-not $zona -or $zona.ExtentWidth -lt $lat - 1 -or $zona.ExtentHeight -lt $inalt - 1)) {
+        Write-Output 'ATENTIE: driverul nu confirma printul fara chenar; verifica pe o foaie de proba.'
+    }
+}
 
 $bmp = New-Object Windows.Media.Imaging.BitmapImage
 $bmp.BeginInit(); $bmp.CacheOption = 'OnLoad'; $bmp.UriSource = New-Object Uri $cale; $bmp.EndInit()
 $raport = $bmp.PixelWidth / $bmp.PixelHeight
 $vertical = [math]::Abs($raport - 2/3) -le 0.01
 if (-not $vertical -and [math]::Abs($raport - 1.5) -gt 0.02) { Write-Output "EROARE: imaginea nu e 3:2 ($($bmp.PixelWidth)x$($bmp.PixelHeight))"; exit 1 }
-# pagina e pe verticala (4x6 inch = 384x576), deci o imagine pe orizontala se roteste cu 90 de grade
+# desenul e pe verticala (384x576), deci o imagine pe orizontala se roteste cu 90 de grade.
+# Pe alta marime umple toata foaia, centrat; la 100x148 mm se pierde cam 1 mm la capete.
 $vis = New-Object Windows.Media.DrawingVisual
 $dc = $vis.RenderOpen()
+$sc = [math]::Max($lat / 384, $inalt / 576)
+$dc.PushTransform((New-Object Windows.Media.MatrixTransform $sc, 0, 0, $sc, (($lat - 384 * $sc) / 2), (($inalt - 576 * $sc) / 2)))
 if ($vertical) {
     $dc.DrawImage($bmp, (New-Object Windows.Rect 0, 0, 384, 576))
 } else {
@@ -67,6 +91,7 @@ if ($vertical) {
     $dc.DrawImage($bmp, (New-Object Windows.Rect 0, 0, 576, 384))
     $dc.Pop()
 }
+$dc.Pop()
 $dc.Close()
 if ($Simulare -or $env:CABINA_SIMULARE) { Write-Output 'Simulare: nimic trimis.'; exit 0 }
 $q.CurrentJobSettings.Description = 'Cabina foto 10x15'
