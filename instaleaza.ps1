@@ -1,4 +1,4 @@
-# Pregateste cabina pe calculatorul acesta. Se poate rula oricand din nou: pune doar ce lipseste.
+﻿# Pregateste cabina pe calculatorul acesta. Se poate rula oricand din nou: pune doar ce lipseste.
 # -Automat: fara intrebari; nu instaleaza programe, ia imprimanta gasita singur.
 param([switch]$Automat, [string]$Imprimanta)
 $ErrorActionPreference = 'Stop'
@@ -24,6 +24,21 @@ function Find-Python {
         if ($LASTEXITCODE -eq 0 -and $p) { return $p }
     }
 }
+function Find-Edge {
+    "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe" | Where-Object { Test-Path $_ } | Select-Object -First 1
+}
+# digiCamControl isi rescrie setarile la inchidere, deci intai trebuie inchis
+function Close-Dcc([int]$Secunde = 180) {
+    $p = Get-Process CameraControl -ErrorAction SilentlyContinue
+    if (-not $p) { return }
+    $p | ForEach-Object { [void]$_.CloseMainWindow() }
+    $p | Wait-Process -Timeout 15 -ErrorAction SilentlyContinue
+    if (Get-Process CameraControl -ErrorAction SilentlyContinue) {
+        Write-Host '>> Inchide tu fereastra digiCamControl (si mesajele ei). Astept...' -ForegroundColor Yellow
+        for ($i = 0; $i -lt $Secunde -and (Get-Process CameraControl -ErrorAction SilentlyContinue); $i++) { Start-Sleep 1 }
+    }
+    if (Get-Process CameraControl -ErrorAction SilentlyContinue) { Stop-Instalare 'digiCamControl e inca deschis. Inchide-l si ruleaza din nou.' }
+}
 function Invoke-Cabina([string[]]$Argumente) {
     Push-Location $date
     try { & $venv @Argumente } finally { Pop-Location }
@@ -36,7 +51,17 @@ if (Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyCont
 if ($cabina -match 'OneDrive|\\Temp\\' -and -not $Automat) { Stop-Instalare 'muta folderul intr-un loc obisnuit, de exemplu C:\Cabina (nu in OneDrive si nu direct din ZIP).' }
 Get-ChildItem $cabina -File | Unblock-File   # fisierele luate din ZIP sunt marcate ca descarcate
 
-Write-Pas '1/6 Python 3.13'
+New-Item -ItemType Directory -Force $date | Out-Null
+try { Start-Transcript (Join-Path $date 'instalare.log') -Force | Out-Null } catch { }   # ca sa se vada dupa aceea unde s-a oprit
+
+Write-Pas '1/6 Microsoft Edge si Python 3.13'
+# fara Edge nu se pot desena ramele, deci se verifica inaintea oricarei setari
+if (-not (Find-Edge)) {
+    if (-not (Get-Command winget.exe -ErrorAction SilentlyContinue)) { Stop-Instalare 'instaleaza Microsoft Edge de pe microsoft.com/edge, apoi ruleaza din nou.' }
+    if (-not (Confirm-Pas 'Microsoft Edge lipseste. Il instalez?')) { Stop-Instalare 'cabina are nevoie de Microsoft Edge pentru rame si ecranul complet.' }
+    winget install --id Microsoft.Edge -e --source winget --silent --accept-package-agreements --accept-source-agreements
+    if (-not (Find-Edge)) { Stop-Instalare 'Edge nu s-a instalat. Ia-l de pe microsoft.com/edge, apoi ruleaza din nou.' }
+}
 $python = Find-Python
 if (-not $python) {
     if (-not (Get-Command winget.exe -ErrorAction SilentlyContinue)) { Stop-Instalare 'instaleaza Python 3.13 de pe python.org, apoi ruleaza din nou.' }
@@ -83,10 +108,7 @@ if (Test-Path $dcc) {
     if (Test-Path $dccSetari) {
         $t = [IO.File]::ReadAllText($dccSetari)
         if ($t -match '"UseWebserver":\s*false') {
-            # programul isi rescrie setarile la inchidere, deci intai se inchide
-            $p = Get-Process CameraControl -ErrorAction SilentlyContinue
-            if ($p) { $p | ForEach-Object { [void]$_.CloseMainWindow() }; $p | Wait-Process -Timeout 15 -ErrorAction SilentlyContinue }
-            if (Get-Process CameraControl -ErrorAction SilentlyContinue) { Stop-Instalare 'inchide digiCamControl si ruleaza din nou.' }
+            Close-Dcc
             $t = [IO.File]::ReadAllText($dccSetari) -replace '("UseWebserver":\s*)false', '${1}true'
             [IO.File]::WriteAllText($dccSetari, $t)
         }
@@ -107,12 +129,15 @@ if (-not $Imprimanta -and $lista.Count) {
 if ($Imprimanta) { Write-Host "aleasa: $Imprimanta" } else { Write-Host 'ATENTIE: nicio imprimanta. Instaleaz-o cu driverul producatorului, apoi ruleaza din nou.' -ForegroundColor Yellow }
 
 Write-Pas '5/6 Setarile cabinei'
-New-Item -ItemType Directory -Force $date | Out-Null
-if (-not (Test-Path (Join-Path $date 'config\config.json'))) {
+# semnul ramane daca setarile se opresc la mijloc; la rularea urmatoare se iau de la capat
+$neterminat = Join-Path $date 'setari_neterminate'
+if (-not (Test-Path (Join-Path $date 'config\config.json')) -or (Test-Path $neterminat)) {
+    Set-Content $neterminat 'instalare intrerupta'
     Invoke-Cabina (Join-Path $cabina 'configureaza.py')
     if (Test-Path (Join-Path $date 'userdata\rame\eveniment.json')) { Invoke-Cabina (Join-Path $cabina 'alegere.py'), '--din-nou' }
     else { Invoke-Cabina (Join-Path $cabina 'alegere.py'), '--nume', 'Numele vostru', '--data', (Get-Date -Format 'dd.MM.yyyy'), '--stiluri', 'nunta_eucalipt', 'nunta_trandafiri', 'nunta_monogram' }
     Invoke-Cabina (Join-Path $cabina 'invitati.py')
+    Remove-Item $neterminat
 } else { Write-Host 'pastrez setarile existente' }
 # comanda de print contine calea folderului, deci se reface mereu
 if ($Imprimanta) { Invoke-Cabina (Join-Path $cabina 'leaga_printul.py'), '--imprimanta', $Imprimanta }
