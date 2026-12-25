@@ -6,7 +6,7 @@ E construită peste [photobooth-app](https://github.com/photobooth-app/photoboot
 
 ![Modelele incluse](docs/modele.jpg)
 
-**Stare:** prototip funcțional, testat pe un singur calculator, cu Nikon Z5 și Canon G600.
+**Stare:** prototip funcțional, testat pe un calculator cu Canon G600 și instalat pe un laptop cu Canon SELPHY CP1300, ambele cu Nikon Z5.
 
 ## Cuprins
 - [Ce face](#ce-face)
@@ -38,7 +38,7 @@ E construită peste [photobooth-app](https://github.com/photobooth-app/photoboot
 |---|---|
 | Sistem | Windows 11, PowerShell 5.1, Microsoft Edge |
 | Aparat | Nikon Z5, prin USB |
-| Imprimantă | Canon G600 series (Canon SELPHY CP1300: adaptat, netestat pe hârtie) |
+| Imprimantă | Canon G600 series sau Canon SELPHY CP1300, cu driverul Canon |
 | Python | 3.13 |
 | photobooth-app | 9.2.2 |
 | digiCamControl | 2.1.7 |
@@ -151,7 +151,7 @@ Tipuri de hârtie: `OtherPhotoPaper3` (implicit), `GlossyPaperStandard`, `PhotoP
 
 **Altă imprimantă:** se alege în `Instaleaza.cmd`. Pentru driverul Canon G600 se folosesc setările lui, iar pentru restul cele standard din Windows, cu mărimea cea mai apropiată de 10×15 oferită de driver. Dacă nu există una, nu se tipărește nimic, iar `Verifica.cmd` arată eroarea. Dacă driverul nu confirmă printul fără chenar, apare doar un avertisment: fă o foaie de probă. Tipul de hârtie de mai sus contează numai la G600.
 
-**Canon SELPHY CP1300:** folosește hârtia ei de 100×148 mm; poza umple foaia și pierde cam 1 mm la capete. Pauza implicită între foi este de 60 de secunde. Instalează driverul Canon: cu driverul generic Microsoft IPP, simularea trecea, dar printurile rămâneau în coadă cu eroare. Netestat încă pe hârtie.
+**Canon SELPHY CP1300:** folosește hârtia ei de 100×148 mm; poza umple foaia și pierde cam 1 mm la capete. Pauza implicită între foi este de 60 de secunde. **Are nevoie de driverul Canon**: cu driverul generic Microsoft IPP, simularea trecea, dar printurile rămâneau în coadă cu eroare. Oprește din meniul imprimantei funcția *Auto Power Down*, ca să nu se închidă în timpul evenimentului. Cu driverul Canon, printul din cabină a ieșit; dacă ajunge până la margine e încă de confirmat.
 
 ## Setările aparatului
 Pentru Nikon Z5:
